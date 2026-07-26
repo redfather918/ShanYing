@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中央厨房 AI 售后客服系统 - 核心 Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-100 text-slate-800 h-screen overflow-hidden">
+  <div class="flex h-full">
+    <!-- Sidebar -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col">
+      <div class="p-6 border-b border-slate-100">
+        <h1 class="text-lg font-bold text-emerald-700">🍱 中央厨房 AI 售后客服</h1>
+        <p class="text-xs text-slate-500 mt-1">核心流程演示</p>
+      </div>
+      <nav class="flex-1 p-4 space-y-2">
+        <button id="nav-chat" class="nav-item active w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition">
+          <span>💬</span> 摊贩对话
+        </button>
+        <button id="nav-dashboard" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition">
+          <span>📊</span> 运营看板
+        </button>
+        <button id="nav-tickets" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition">
+          <span>🎫</span> 人工工单
+        </button>
+      </nav>
+      <div class="p-4 border-t border-slate-100 text-xs text-slate-400">
+        当前角色：<span id="current-role">AI 客服</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 flex flex-col min-w-0">
+      <!-- Header -->
+      <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6">
+        <div class="flex items-center gap-4">
+          <h2 id="page-title" class="font-semibold">摊贩对话</h2>
+          <select id="vendor-select" class="text-sm border border-slate-300 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+        </div>
+        <div class="flex items-center gap-3 text-sm">
+          <span class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700" id="ai-status">AI 在线</span>
+          <button id="manual-transfer" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-md text-slate-700 transition">转人工</button>
+        </div>
+      </header>
+
+      <!-- Chat View -->
+      <section id="view-chat" class="flex-1 flex overflow-hidden">
+        <div class="flex-1 flex flex-col bg-slate-50">
+          <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4"></div>
+          <div id="typing-indicator" class="hidden px-6 pb-2 text-xs text-slate-500">
+            <span class="inline-flex items-center gap-2"><span class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-bounce"></span>AI 正在处理...</span>
+          </div>
+          <div class="p-4 bg-white border-t border-slate-200">
+            <div class="flex items-end gap-2">
+              <button id="btn-image" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500" title="发送图片">📷</button>
+              <button id="btn-voice" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500" title="语音留言">🎤</button>
+              <input type="file" id="image-input" accept="image/*" class="hidden" />
+              <textarea id="message-input" rows="1" placeholder="输入文字消息，例如：货还没到 / 少了2箱 / 鸡腿变质了..." class="flex-1 resize-none max-h-32 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+              <button id="btn-send" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm font-medium transition">发送</button>
+            </div>
+            <p class="text-xs text-slate-400 mt-2">提示：可发送文字、图片或点击语音模拟语音反馈。</p>
+          </div>
+        </div>
+
+        <!-- Right Info Panel -->
+        <div class="w-80 bg-white border-l border-slate-200 p-4 overflow-y-auto hidden lg:block">
+          <h3 class="text-sm font-semibold mb-3">CRM 客户信息</h3>
+          <div id="crm-card" class="bg-slate-50 rounded-lg p-3 text-sm space-y-2 mb-4"></div>
+
+          <h3 class="text-sm font-semibold mb-3">ERP 订单信息</h3>
+          <div id="erp-card" class="bg-slate-50 rounded-lg p-3 text-sm space-y-2 mb-4"></div>
+
+          <h3 class="text-sm font-semibold mb-3">识别结果</h3>
+          <div id="insight-card" class="bg-slate-50 rounded-lg p-3 text-sm space-y-2">
+            <p class="text-slate-400">暂无识别结果</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dashboard View -->
+      <section id="view-dashboard" class="hidden flex-1 overflow-y-auto p-6">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+            <p class="text-xs text-slate-500">今日反馈总量</p>
+            <p class="text-2xl font-bold text-slate-800" id="kpi-total">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+            <p class="text-xs text-slate-500">AI 自动解决率</p>
+            <p class="text-2xl font-bold text-emerald-600" id="kpi-ai-rate">0%</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+            <p class="text-xs text-slate-500">待人工处理</p>
+            <p class="text-2xl font-bold text-amber-600" id="kpi-pending">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+            <p class="text-xs text-slate-500">异常预警</p>
+            <p class="text-2xl font-bold text-rose-600" id="kpi-alerts">0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+            <h3 class="text-sm font-semibold mb-4">问题类型分布</h3>
+            <canvas id="chart-category"></canvas>
+          </div>
+          <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+            <h3 class="text-sm font-semibold mb-4">近 7 天反馈趋势</h3>
+            <canvas id="chart-trend"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 font-semibold text-sm">异常预警列表</div>
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-500">
+              <tr>
+                <th class="px-4 py-2 text-left">预警类型</th>
+                <th class="px-4 py-2 text-left">触发时间</th>
+                <th class="px-4 py-2 text-left">影响范围</th>
+                <th class="px-4 py-2 text-left">状态</th>
+              </tr>
+            </thead>
+            <tbody id="alerts-table"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Tickets View -->
+      <section id="view-tickets" class="hidden flex-1 overflow-y-auto p-6">
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-100 font-semibold text-sm">人工工单</div>
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-500">
+              <tr>
+                <th class="px-4 py-2 text-left">工单号</th>
+                <th class="px-4 py-2 text-left">摊贩</th>
+                <th class="px-4 py-2 text-left">问题类型</th>
+                <th class="px-4 py-2 text-left">关联订单</th>
+                <th class="px-4 py-2 text-left">状态</th>
+                <th class="px-4 py-2 text-left">创建时间</th>
+              </tr>
+            </thead>
+            <tbody id="tickets-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 right-4 bg-white border border-slate-200 shadow-lg rounded-lg px-4 py-3 text-sm hidden transition">
+    <span id="toast-msg"></span>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

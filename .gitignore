@@ -1,0 +1,17 @@
+# ---- dependencies / installers (not part of source) ----
+pydeps2/
+tesseract_setup.exe
+docx-requirements-to-prd-demo.zip
+
+# ---- working artifacts ----
+docx_text.txt
+docx_text_utf8.txt
+testwrite.txt
+extract_requirements.py
+
+# ---- local config / runtime ----
+.workbuddy/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
